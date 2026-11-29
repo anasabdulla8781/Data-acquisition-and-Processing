@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <STM32_GPIO.h>
 #include "STM32_RCC.h"
+#include "STM32_DMA.h"
 
 /// Macros
 
@@ -39,10 +40,8 @@ typedef struct
 	spi_structure* spi_ptr;
 	GPIO_structure *gpio_ptr;
 	uint8_t cs_pin;
-	uint8_t miso_pin;
-	uint8_t mosi_pin;
-	uint8_t clock_pin;
-}spi_device;
+	uint8_t port;
+}SPI_Device;
 
 
 typedef enum
@@ -52,18 +51,43 @@ typedef enum
     SPI_TRANSFER_DMA
 } SPI_TransferMethod_t;
 
+// Static init configuration for the SPI module
 typedef struct
 {
 	uint8_t module_number;
 	spi_structure* module_pointer;
+
 	uint8_t polarity_and_phase;
 	uint8_t mode;
 	uint8_t prescalar;
 	uint8_t frame_format;
+
 	uint8_t ssm_config;
 	uint8_t ssi_config;
-	SPI_TransferMethod_t transfer_method;
 }SPI_Config;
+
+// Structure for complete transaction.
+typedef struct
+{
+	uint8_t* rx_buffer;						// RX Buffer where the data need to be stored		// Final processed data
+	uint8_t* tx_buffer;						// TX Buffer which used to write the data to the bus
+
+	uint32_t data_length;					// Data length ( Needed for DMA )
+	uint8_t register_address;				// Register to / from the data transfer happen
+
+	SPI_TransferMethod_t transfer_method;	// The transfer method used for the current transaction
+	SPI_Device *device_pointer;				// The device through which this transaction is happening
+}SPI_Transaction;
+
+// Structure for complete runtime details for that module.
+typedef struct
+{
+	SPI_Transaction *active_transaction;	// Include the current transaction - Useful to check all the transfers happening in runtime
+	spi_structure* module_pointer;			// Which SPI - Useful to check all the registers in runtime
+	uint8_t bus_state;						// Current state of that module ( BUSY / FREE )
+	uint8_t driver_status;					// Current driver state (Writing , error , free etc .. Need to derive)
+	DMA_Stream_Config *dma_config;			// Include the Mapped dma channel - Useful to check what happening there in runtime
+}SPI_Runtime;
 
 
 // SPI Base Addresses
@@ -113,7 +137,16 @@ typedef struct
 #define SSI_LOW  0U
 #define SSI_HIGH 1U
 
-extern spi_device spi1_config;
+//Macros for bus_state
+#define SPI_BUS_IDLE	0
+#define SPI_BUS_BUSY	1
+
+// Macros for driver state
+#define SPI_DRIVER_IDLE	0
+#define SPI_DRIVER_BUSY	1
+
+// Macro to declare the runtime array
+#define SPI_MAX_CONFIGURATION	3
 
 /// Function declarations
 extern uint8_t spi_transfer_polling(spi_structure* spi_ptr , uint8_t data);

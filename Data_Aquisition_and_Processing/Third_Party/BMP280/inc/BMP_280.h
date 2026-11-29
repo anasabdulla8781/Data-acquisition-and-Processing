@@ -1,28 +1,28 @@
+
 /*
  * BMP_280.h
  *
- *  Created on: Mar 3, 2026
- *      Author: ANAS
+ * Created on: Mar 3, 2026
+ * Author: ANAS
  */
 
 #ifndef BMP280_INC_BMP_280_H_
 #define BMP280_INC_BMP_280_H_
 
 #include <stdint.h>
-#include <BMP_280.h>
-#include "STM32_SPI.h"
-#include "STM32_GPIO.h"
 
+/* =========================================================
+ * BMP280 Calibration Structure
+ * ========================================================= */
 
-/// Strucutre for caliberation values
 typedef struct
 {
-    /// Temperature calibration parameters
+    /* Temperature calibration parameters */
     uint16_t dig_T1;
     int16_t  dig_T2;
     int16_t  dig_T3;
 
-    /// Pressure calibration parameters
+    /* Pressure calibration parameters */
     uint16_t dig_P1;
     int16_t  dig_P2;
     int16_t  dig_P3;
@@ -34,51 +34,63 @@ typedef struct
     int16_t  dig_P9;
 } calibration_structure;
 
-/// Structure for configuration of the devices
-typedef struct
-{
-	spi_structure* spi_ptr;
-	GPIO_structure* gpio_ptr;
-}BMP280_device;
-
+/* =========================================================
+ * Raw Measurement Structure
+ * ========================================================= */
 
 typedef struct
 {
-	int32_t	raw_temp;
-	int32_t raw_pressure;
-}raw_measrement_structure;
+    int32_t raw_temp;
+    int32_t raw_pressure;
+} raw_measrement_structure;
 
+/* =========================================================
+ * Processed Measurement Structure
+ * ========================================================= */
 
-/// Chip IDs
-#define BMP280_CHIP_ID_REG     0xD0
-#define BMP280_RESET_REG       0xE0
-#define BMP280_STATUS_REG      0xF3
-#define BMP280_CTRL_MEAS_REG   0xF4
-#define BMP280_CONFIG_REG      0xF5
+typedef struct
+{
+    int32_t actual_temp;
+    int32_t actual_pressure;
+} processed_measrement_structure;
 
-/// Read and write
-#define BMP280_SPI_READ_MASK	0x80			// (Use or with BMP280_SPI_READ_MASK)
-#define BMP280_SPI_WRITE_MASK  	0x7F			// (Use and with BMP280_SPI_WRITE_MASK)
+/* =========================================================
+ * BMP280 Register Definitions
+ * ========================================================= */
 
-// Compensation registers
-#define BMP280_CALIBERATION_REG_START	0x88
+/* Status and control registers */
+#define BMP280_STATUS_REG             	0xF3U
+#define BMP280_CTRL_MEAS_REG          	0xF4U
 
-// Raw data registers
-#define BMP280_RAW_DATA_REG_START		0xF7
+/* Calibration registers */
+#define BMP280_CALIBERATION_REG_START 	0x88U
 
-extern calibration_structure calib_data;
-extern raw_measrement_structure raw_data;
+/* Raw measurement registers */
+#define BMP280_RAW_TEMP_PRESSURE      	0xF7U
 
-extern int32_t bmp_280_temperature;
+/* SPI read/write masks */
+#define BMP280_SPI_READ_MASK          	0x80U
+#define BMP280_SPI_WRITE_MASK        	0x7FU
 
-/// Function declarations ///
-extern void bmp280_burst_read(spi_device* spi_config , uint8_t reg, uint8_t * rx_buffer , uint8_t length);
-extern void bmp280_read_calibration(spi_device* spi_config , calibration_structure* calib_data);
-extern void bmp280_read_raw_data(spi_device* spi_config ,raw_measrement_structure* raw_data);
-extern int32_t bmp280_compensate_temperature(calibration_structure* calib_data, raw_measrement_structure* raw_data);
-extern uint32_t bmp280_compensate_pressure(calibration_structure* calib_data, raw_measrement_structure* raw_data);
-extern void bmp280_init(void);
-extern void bmp280_get_temperature(void);
-extern void bmp280_write_register(spi_device* spi_config , uint8_t reg , uint8_t value);
+/* Chip ID register and inside content*/
+#define BMP280_CHIP_ID_REG    			0xD0U
+#define BMP280_CHIP_ID        			0x58U
+
+/* =========================================================
+ * Buffer Configuration
+ * ========================================================= */
+
+#define BMP280_RX_BUFFER_SIZE         32U
+#define BMP280_TX_BUFFER_SIZE         10U
+
+/* =========================================================
+ * Public Function Declarations
+ * ========================================================= */
+
+/* Sensor initialization */
+void Sensor_init_BMP280(void);
+/* Read temperature and pressure */
+void Sensor_Read_BMP280(void);
+
 
 #endif /* BMP280_INC_BMP_280_H_ */

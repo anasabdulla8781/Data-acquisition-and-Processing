@@ -142,7 +142,7 @@
 #endif
 
 uint32_t test = 0;
- uint8_t chip_id = 0;
+uint8_t chip_id = 0;
 
 void service_init()
 {
@@ -164,7 +164,7 @@ void service_init()
 
 	 for(volatile int i=0;i<5000;i++);
 
-	 bmp280_init();
+	 Sensor_init_BMP280();
 }
 
 void app_init()
@@ -185,15 +185,11 @@ int main(void)
     	test ++;
     	if (test == 600000)
     	{
-//    		bmp280_init();
-//    		bmp280_burst_read(&spi1_config, 0xD0, &chip_id, 1);
-//    		bmp280_get_temperature();
-//    		i2c_start(transaction_6050_who_am_i);
     		test = 0;
     	}
     	else if (test == 300000)
     	{
-    		bmp280_get_temperature();
+    		Sensor_Read_BMP280();
     	}
 
     }
