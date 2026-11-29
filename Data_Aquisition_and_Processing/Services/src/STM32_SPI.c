@@ -9,9 +9,18 @@
 #include <stddef.h>
 #include <STM32_SPI.h>
 
-/*        spi_structure  		 GPIO_structure		 cs_pin			 miso_pin		 mosi_pin		clock_pin*/
-spi_device spi1_config = {	spi1_ptr , 			gpioa_ptr , 		SPI1_NSS,		SPI1_MISO,		SPI1_MOSI , 	SPI1_SCLK};
 
+SPI_Runtime SPI_Runtime_config[SPI_MAX_CONFIGURATION] =
+{
+		// Runtime configuration for SPI1
+		{
+				.active_transaction = NULL,
+				.bus_state = SPI_BUS_IDLE,
+				.dma_config = NULL,
+				.driver_status = SPI_DRIVER_IDLE,
+				.module_pointer = spi1_ptr,
+		},
+};
 
 /// **************************************** Module configurations - Start ************************************************
 
@@ -48,32 +57,32 @@ void spi_init(const SPI_Config* config , const uint8_t module_count )
 
 			/* Trasmission method based configurations */
 
-			switch(config[iter].transfer_method)
-			{
-			uint8_t mask;
-			case SPI_TRANSFER_POLLING:
-				// Disable the interrupts and Disable the DMA request
-				// TXEIE = 0 | RXNEIE = 0 | ERRIE = 0 | TXDMAEN = 0 | RXDMAEN = 0
-				mask = (0 << 7) | (0 << 6) | (0 << 5) | (0 << 1) | (0 << 0);
-				spi_set_transfer_method(module_pointer , mask);
-				break;
-			case SPI_TRANSFER_INTERRUPT:
-				// Enable the interrupts and Disable the DMA request
-				// TXEIE = 1 | RXNEIE = 1 | ERRIE = 1 | TXDMAEN = 0 | RXDMAEN = 0
-				mask = (1 << 7) | (1 << 6) | (1 << 5) | (0 << 1) | (0 << 0);
-				spi_set_transfer_method(module_pointer , mask);
-				break;
-			case SPI_TRANSFER_DMA:
-				// Enable the interrupts and Enable the DMA request
-				// TXEIE = 1 | RXNEIE = 1 | ERRIE = 1 | TXDMAEN = 1 | RXDMAEN = 1
-				mask = (1 << 7) | (1 << 6) | (1 << 5) | (1 << 1) | (1 << 0);
-				spi_set_transfer_method(module_pointer , mask);
-				break;
-
-			default:
-				// Invalid configurations
-				break;
-			}
+//			switch(config[iter].transfer_method)
+//			{
+//			uint8_t mask;
+//			case SPI_TRANSFER_POLLING:
+//				// Disable the interrupts and Disable the DMA request
+//				// TXEIE = 0 | RXNEIE = 0 | ERRIE = 0 | TXDMAEN = 0 | RXDMAEN = 0
+//				mask = (0 << 7) | (0 << 6) | (0 << 5) | (0 << 1) | (0 << 0);
+//				spi_set_transfer_method(module_pointer , mask);
+//				break;
+//			case SPI_TRANSFER_INTERRUPT:
+//				// Enable the interrupts and Disable the DMA request
+//				// TXEIE = 1 | RXNEIE = 1 | ERRIE = 1 | TXDMAEN = 0 | RXDMAEN = 0
+//				mask = (1 << 7) | (1 << 6) | (1 << 5) | (0 << 1) | (0 << 0);
+//				spi_set_transfer_method(module_pointer , mask);
+//				break;
+//			case SPI_TRANSFER_DMA:
+//				// Enable the interrupts and Enable the DMA request
+//				// TXEIE = 1 | RXNEIE = 1 | ERRIE = 1 | TXDMAEN = 1 | RXDMAEN = 1
+//				mask = (1 << 7) | (1 << 6) | (1 << 5) | (1 << 1) | (1 << 0);
+//				spi_set_transfer_method(module_pointer , mask);
+//				break;
+//
+//			default:
+//				// Invalid configurations
+//				break;
+//			}
 			// Enable SPI
 			spi_enable(module_pointer);
 		}
@@ -130,7 +139,6 @@ void spi_set_frameformat (spi_structure* module_pointer , uint8_t frame_format)
 	module_pointer->CR1 |= (frame_format << 11);				// Set the frame format setting
 }
 
-
 void spi_set_software_slave_management(spi_structure *module_pointer, uint8_t ssm_config)
 {
     if (ssm_config > SSM_SOFTWARE)
@@ -141,7 +149,6 @@ void spi_set_software_slave_management(spi_structure *module_pointer, uint8_t ss
     module_pointer->CR1 &= ~(0x01U << 9);       				// Clear SSM bit
     module_pointer->CR1 |=  (ssm_config << 9);  				// Set SSM bit
 }
-
 
 void spi_set_internal_slave_select(spi_structure *module_pointer, uint8_t ssi_config)
 {
@@ -172,7 +179,38 @@ void spi_enable(spi_structure* module_pointer)
 
 /// **************************************** Module Functionalities - START ************************************************
 
-/// Make sure CS pin is low before calling the function and make CS pin to high after completing the function ( after return )
+/// Generic function for SPI transfer ( Hanldles - Polling , Interrupts , DMA functions )
+uint8_t spi_transfer(SPI_Transaction* transaction_structure , uint8_t write_byte)
+{
+	// safety check
+	if (transaction_structure == NULL)
+	{
+		return 0xFF;
+	}
+	if (transaction_structure->device_pointer == NULL)
+	{
+		return 0xFF;
+	}
+	if (transaction_structure->device_pointer->spi_ptr == NULL)
+	{
+		return 0xFF;
+	}
+
+	spi_structure* spi_ptr = transaction_structure->device_pointer->spi_ptr;
+	uint8_t transfer_method = transaction_structure->transfer_method;
+
+    switch (transfer_method)
+    {
+        case SPI_TRANSFER_POLLING:
+            return spi_transfer_polling(spi_ptr, write_byte);
+
+        default:
+            return 0xFF;
+    }
+}
+
+
+// Polling function to write one byte and read one byte through SPI
 uint8_t spi_transfer_polling(spi_structure* spi_ptr , uint8_t write_byte)
 {
 	/// Step 1 - Wait till the transmit buffer become empty

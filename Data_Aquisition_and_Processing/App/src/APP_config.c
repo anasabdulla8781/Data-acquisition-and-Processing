@@ -133,6 +133,7 @@ const uint8_t i2c_config_size = sizeof (i2c_config) / sizeof(i2c_config[0]);
 // ******************************  SPI Configuration - START *************************************************************
 
 const SPI_Config spi_config[] = {
+		// SPI1 initial configurations - FIXED
 		{
 				SPI1,						// module_number - Using SPI1 for our project ( For configuring BMP280 )
 				spi1_ptr,					// module_pointer - Pointer for the SPI1 Register
@@ -142,8 +143,8 @@ const SPI_Config spi_config[] = {
 				BITFORMART8,				// frame_format - Setting 8 bit frame format
 				SSM_SOFTWARE, 				// ssm_config - Handling SSM through Software
 				SSI_HIGH,					// ssi_config - Default SSI Line
-				SPI_TRANSFER_POLLING,		// SPI_TransferMethod_t - Polling method
 		},
+		//Not using other SPI periherals . So kept it like that for the moment
 };
 
 const uint8_t spi_config_size = sizeof (spi_config) / sizeof(spi_config[0]);
